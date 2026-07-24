@@ -1,6 +1,10 @@
 import { app, Notification } from 'electron'
-import { autoUpdater } from 'electron-updater'
+import electronUpdater from 'electron-updater'
 import type { UpdateStatusMessage } from '@shared/types'
+
+// electron-updater is CommonJS; its named exports aren't statically analyzable
+// under Node ESM, so pull autoUpdater off the default export instead.
+const { autoUpdater } = electronUpdater
 
 type UpdaterCallbacks = {
   onBeforeInstall?: () => void
