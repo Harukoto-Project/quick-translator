@@ -41,3 +41,12 @@ export type CaptureStatusMessage =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'done'; entries: ChatTranslationEntry[] }
+
+export type UpdateStatusMessage =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'available'; version: string }
+  | { status: 'downloading'; percent: number; version?: string }
+  | { status: 'ready'; version: string }
+  | { status: 'not-available' }
+  | { status: 'error'; message: string }

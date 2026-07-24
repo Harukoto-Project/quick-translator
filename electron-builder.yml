@@ -9,6 +9,10 @@ files:
   - package.json
 asarUnpack:
   - '**/*.node'
+publish:
+  provider: github
+  owner: Harukotokoto
+  repo: quick-translator
 win:
   target:
     - target: nsis

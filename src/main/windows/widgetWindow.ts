@@ -6,7 +6,7 @@ import { WindowHeightSpring } from '../windowAnimator'
 
 export const WIDGET_WIDTH = 380
 export const COLLAPSED_HEIGHT = 56
-export const EXPANDED_HEIGHT = 540
+export const EXPANDED_HEIGHT = 600
 
 const SCREEN_MARGIN = 40
 

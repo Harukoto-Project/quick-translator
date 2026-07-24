@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState, type JSX } from 'react'
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
 import { motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Save, X } from 'lucide-react'
+import { Eye, EyeOff, Loader2, RefreshCw, Save, X } from 'lucide-react'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { Textarea } from './ui/textarea'
@@ -16,7 +16,7 @@ import {
   type ModelId,
   type Provider
 } from '@shared/models'
-import type { AppSettings, AppSettingsPatch } from '@shared/types'
+import type { AppSettings, AppSettingsPatch, UpdateStatusMessage } from '@shared/types'
 
 interface SettingsPanelProps {
   settings: AppSettings
@@ -58,6 +58,14 @@ export default function SettingsPanel({
   const [localModel, setLocalModel] = useState(settings.localModel)
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [errorMessage, setErrorMessage] = useState('')
+  const [appVersion, setAppVersion] = useState('')
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatusMessage>({ status: 'idle' })
+
+  useEffect(() => {
+    void window.api.getAppVersion().then(setAppVersion)
+    void window.api.getUpdateStatus().then(setUpdateStatus)
+    return window.api.onUpdateStatus(setUpdateStatus)
+  }, [])
 
   const apiKeyByProvider: Record<Provider, string> = {
     anthropic: anthropicApiKey,
@@ -146,6 +154,28 @@ export default function SettingsPanel({
   ])
 
   const availableModels = provider === 'local' ? [] : getModelsForProvider(provider)
+
+  const updateStatusLabel = useMemo((): string => {
+    switch (updateStatus.status) {
+      case 'checking':
+        return '更新を確認中...'
+      case 'available':
+        return `v${updateStatus.version} をダウンロード準備中`
+      case 'downloading':
+        return `ダウンロード中... ${updateStatus.percent}%`
+      case 'ready':
+        return `v${updateStatus.version} の準備完了`
+      case 'not-available':
+        return '最新バージョンです'
+      case 'error':
+        return updateStatus.message
+      default:
+        return ''
+    }
+  }, [updateStatus])
+
+  const isUpdateBusy =
+    updateStatus.status === 'checking' || updateStatus.status === 'downloading'
 
   return (
     <motion.div
@@ -325,6 +355,46 @@ export default function SettingsPanel({
           )}
           保存
         </Button>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">バージョン {appVersion || '...'}</p>
+            {updateStatusLabel && (
+              <p
+                className={
+                  updateStatus.status === 'error'
+                    ? 'truncate text-[11px] text-destructive'
+                    : 'truncate text-[11px] text-muted-foreground'
+                }
+              >
+                {updateStatusLabel}
+              </p>
+            )}
+          </div>
+          {updateStatus.status === 'ready' ? (
+            <Button size="sm" className="shrink-0 gap-1.5" onClick={() => window.api.installUpdate()}>
+              <RefreshCw className="size-3.5" />
+              再起動して更新
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="shrink-0 gap-1.5"
+              disabled={isUpdateBusy}
+              onClick={() => void window.api.checkForUpdates()}
+            >
+              {isUpdateBusy ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="size-3.5" />
+              )}
+              更新を確認
+            </Button>
+          )}
+        </div>
       </div>
     </motion.div>
   )

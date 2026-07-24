@@ -1,16 +1,21 @@
 {
   "name": "quick-translator",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "VRChat向けの翻訳オーバーレイツール (Harukoto Project)",
   "author": "Harukoto Project",
   "main": "./out/main/index.js",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Harukotokoto/quick-translator.git"
+  },
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "icon": "node scripts/generate-icon.mjs",
     "build:win": "npm run icon && electron-vite build && electron-builder --win",
+    "release:win": "npm run icon && electron-vite build && electron-builder --win --publish always",
     "preview": "electron-vite preview",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",

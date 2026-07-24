@@ -5,7 +5,18 @@ import { TranslationError, translateText } from './services/translator'
 import { OscSendError, sendChatboxMessage } from './services/osc'
 import { setWidgetExpanded } from './windows/widgetWindow'
 import { hideOverlay } from './windows/captureOverlayWindow'
-import type { AppSettings, AppSettingsPatch, TranslateSendResult } from '@shared/types'
+import {
+  checkForUpdates,
+  getAppVersion,
+  getUpdateStatus,
+  installUpdateNow
+} from './updater'
+import type {
+  AppSettings,
+  AppSettingsPatch,
+  TranslateSendResult,
+  UpdateStatusMessage
+} from '@shared/types'
 
 async function buildSettingsSnapshot(): Promise<AppSettings> {
   const [appConfig, apiKeys] = await Promise.all([getAppConfig(), getApiKeys()])
@@ -79,6 +90,19 @@ export function registerIpcHandlers(): void {
       }
     }
   )
+
+  ipcMain.handle('quick-translator:get-app-version', (): string => getAppVersion())
+
+  ipcMain.handle('quick-translator:get-update-status', (): UpdateStatusMessage => getUpdateStatus())
+
+  ipcMain.handle(
+    'quick-translator:check-for-updates',
+    (): Promise<UpdateStatusMessage> => checkForUpdates(true)
+  )
+
+  ipcMain.on('quick-translator:install-update', () => {
+    installUpdateNow()
+  })
 
   ipcMain.on(
     'quick-translator:set-expanded',

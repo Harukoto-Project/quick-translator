@@ -1,4 +1,4 @@
-import { app, globalShortcut } from 'electron'
+import { app, globalShortcut, BrowserWindow } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { createWidgetWindow } from './windows/widgetWindow'
 import { showCaptureError, showCaptureLoading, showCaptureResult } from './windows/captureOverlayWindow'
@@ -8,6 +8,7 @@ import { getAppConfig } from './config/appConfig'
 import { getApiKeys } from './config/rootConfig'
 import { CaptureError, captureVRChatWindow } from './services/capture'
 import { VisionTranslationError, translateScreenshot } from './services/translator'
+import { setupAutoUpdater } from './updater'
 
 const FOCUS_SHORTCUT = 'CommandOrControl+Space'
 const CAPTURE_SHORTCUT = 'Alt+Space'
@@ -23,8 +24,6 @@ async function runScreenCaptureTranslation(): Promise<void> {
   try {
     const imagePng = await captureVRChatWindow()
     const [appConfig, apiKeys] = await Promise.all([getAppConfig(), getApiKeys()])
-    // 画面上の相手のメッセージは target 言語で書かれているため、テキストボックス翻訳
-    // (source→target) とは逆方向 (target→source) に翻訳する。
     const entries = await translateScreenshot({
       imagePng,
       source: appConfig.target,
@@ -70,9 +69,23 @@ if (!gotSingleInstanceLock) {
       widgetWindow.hide()
     })
 
-    createTray(widgetWindow, () => {
+    const { rebuildMenu } = createTray(widgetWindow, () => {
       isQuitting = true
       app.quit()
+    })
+
+    setupAutoUpdater({
+      onBeforeInstall: () => {
+        isQuitting = true
+      },
+      onStateChange: (status) => {
+        rebuildMenu()
+        for (const window of BrowserWindow.getAllWindows()) {
+          if (!window.isDestroyed()) {
+            window.webContents.send('quick-translator:update-status', status)
+          }
+        }
+      }
     })
 
     app.on('second-instance', () => {

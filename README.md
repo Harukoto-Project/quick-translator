@@ -43,7 +43,24 @@ VRChat側で **Action Menu > Options > OSC > Enabled** を有効にしておく�
 | `npm run dev` | 開発モードで起動 |
 | `npm run build` | 本番用にビルド (`out/`) |
 | `npm run build:win` | アイコン生成 + ビルド + Windows用インストーラ (NSIS) を`release/`に出力 |
+| `npm run release:win` | ビルド後、GitHub Releasesへ公開 (自動更新用。`GH_TOKEN` が必要) |
 | `npm run typecheck` | 型チェック |
+
+## 自動更新
+
+パッケージ版では起動時に GitHub Releases を確認し、新しいバージョンがあればバックグラウンドでダウンロードします。
+
+- ダウンロード完了時にデスクトップ通知が出ます (クリックで再起動して適用)
+- トレイメニュー、または設定パネル下部から手動で「更新を確認」できます
+- 終了時にもダウンロード済みの更新があれば自動でインストールされます
+
+リリース手順:
+
+1. `package.json` の `version` を上げる (例: `1.0.0`)
+2. 環境変数 `GH_TOKEN` に GitHub Personal Access Token (`repo` 権限) を設定
+3. `npm run release:win` を実行
+
+公開リポジトリであれば、利用者側にトークンは不要です。
 
 ## 常駐について
 
