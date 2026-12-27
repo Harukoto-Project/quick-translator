@@ -93,6 +93,7 @@ export function setupAutoUpdater(options: UpdaterCallbacks = {}): void {
 
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.allowPrerelease = false
 
   autoUpdater.on('checking-for-update', () => {
     setStatus({ status: 'checking' })
@@ -136,11 +137,18 @@ export function setupAutoUpdater(options: UpdaterCallbacks = {}): void {
   })
 
   autoUpdater.on('error', (error) => {
+    const failedDuringDownload =
+      currentStatus.status === 'available' || currentStatus.status === 'downloading'
+    const wasManualCheck = pendingManualCheck
     pendingManualCheck = false
+    const message = error?.message ?? String(error)
     setStatus({
       status: 'error',
-      message: error?.message ?? String(error)
+      message
     })
+    if (wasManualCheck && failedDuringDownload) {
+      notify('Quick Translator - 更新エラー', message)
+    }
   })
 
   void checkForUpdates(false)
